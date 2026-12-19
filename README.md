@@ -87,10 +87,10 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 
 ### 步骤
 
-1. 从 [Releases](../../releases) 下载 `HyperGlass-v1.2.1.apk`。
+1. 从 [Releases](../../releases) 下载 `HyperGlass-1.2.1.apk`。
 2. 安装 APK。若 HyperOS 拦截 adb 普通安装，可使用 Root：
    ```bash
-   adb push HyperGlass-v1.2.1.apk /data/local/tmp/hyperglass.apk
+   adb push HyperGlass-1.2.1.apk /data/local/tmp/hyperglass.apk
    adb shell su -c 'pm install -r /data/local/tmp/hyperglass.apk'
    ```
 3. 打开 LSPosed 管理器 → 模块 → **液态底栏 HyperGlass** → 启用模块。
