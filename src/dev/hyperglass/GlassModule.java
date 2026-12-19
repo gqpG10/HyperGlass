@@ -4,15 +4,15 @@ import android.app.Activity;
 import android.util.Log;
 
 import io.github.libxposed.api.XposedInterface;
-import io.github.libxposed.api.XposedModule;
 import io.github.libxposed.api.XposedModuleInterface;
+import io.github.liuran001.mmliquidglass.LiquidGlassModule;
 
 import java.lang.reflect.Executable;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-public class GlassModule extends XposedModule {
+public class GlassModule extends LiquidGlassModule {
     static final String TAG = "HyperGlass";
     private static final Set<String> TARGETS = new HashSet<String>(Arrays.asList(
             "com.android.thememanager",
@@ -32,6 +32,10 @@ public class GlassModule extends XposedModule {
         return TARGETS.contains(pkg);
     }
 
+    private static boolean isUpstreamTarget(String name) {
+        return "com.tencent.mm".equals(name) || "com.tencent.mobileqq".equals(name);
+    }
+
     public GlassModule() {
         super();
     }
@@ -40,6 +44,11 @@ public class GlassModule extends XposedModule {
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
         try {
             sProcessName = param.getProcessName();
+            if (isUpstreamTarget(sProcessName)) {
+                // Merged WeChat-LiquidGlass (mmliquidglass, MIT) handles WeChat and QQ.
+                super.onModuleLoaded(param);
+                return;
+            }
             log(4, TAG, "module loaded process=" + sProcessName + " api=" + getApiVersion());
         } catch (Throwable t) {
             Log.w(TAG, "onModuleLoaded failed", t);
@@ -50,6 +59,10 @@ public class GlassModule extends XposedModule {
     public void onPackageLoaded(XposedModuleInterface.PackageLoadedParam param) {
         try {
             String pkg = param.getPackageName();
+            if (isUpstreamTarget(sProcessName) && isUpstreamTarget(pkg)) {
+                super.onPackageLoaded(param);
+                return;
+            }
             if (!TARGETS.contains(pkg)) return;
             String proc = sProcessName;
             if (proc != null && proc.indexOf(':') >= 0 && !"com.miui.securitycenter".equals(pkg)) {

@@ -11,5 +11,7 @@
         <item>com.android.contacts</item>
         <item>com.android.fileexplorer</item>
         <item>com.miui.securitycenter</item>
+        <item>com.tencent.mm</item>
+        <item>com.tencent.mobileqq</item>
     </string-array>
 </resources>

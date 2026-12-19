@@ -15,6 +15,7 @@ JAVAC = JDK / "bin" / "javac.exe"
 JAVA = JDK / "bin" / "java.exe"
 KEYTOOL = JDK / "bin" / "keytool.exe"
 KEYS = BUILD / "hyperglass.keystore"
+VENDOR_DEX = ROOT / "vendor" / "mmliquidglass.dex"
 
 def run(args, **kw):
     print("$", " ".join(str(a) for a in args))
@@ -44,13 +45,13 @@ def main():
     # d8 may need companion jars from build-tools/lib
     d8_cp = os.pathsep.join([str(d8_lib / "d8.jar")] + [str(p) for p in d8_lib.glob("*.jar") if p.name != "d8.jar"])
     run([JAVA, "-Xmx1g", "-cp", d8_cp, "com.android.tools.r8.D8", "--release", "--min-api", "31",
-         "--lib", ANDROID_JAR, "--output", BUILD / "dex"] + class_files)
+         "--lib", ANDROID_JAR, "--classpath", stub_jar, "--output", BUILD / "dex"] + class_files)
     # 4) resources + link (aapt2 compile wants a directory)
     run([AAPT2, "compile", "--dir", ROOT / "res", "-o", BUILD / "res.zip"])
     run([AAPT2, "link", "-o", BUILD / "base.apk", "-I", ANDROID_JAR,
          "--manifest", ROOT / "AndroidManifest.xml",
          "--min-sdk-version", "31", "--target-sdk-version", "34",
-         "--version-code", "6", "--version-name", "1.2.1",
+         "--version-code", "7", "--version-name", "1.3.0",
          BUILD / "res.zip"])
     # 5) inject classes.dex
     unsigned = BUILD / "unsigned.apk"
@@ -58,10 +59,13 @@ def main():
         for item in zin.infolist():
             zout.writestr(item, zin.read(item.filename))
         zout.write(BUILD / "dex" / "classes.dex", "classes.dex")
+        if VENDOR_DEX.exists():
+            zout.write(VENDOR_DEX, "classes2.dex")
         targets = ["com.android.thememanager", "com.miui.themestore", "com.miui.notes",
                    "com.xiaomi.market", "com.android.calendar",
                    "com.android.deskclock", "com.mi.health", "com.android.contacts",
-                   "com.android.fileexplorer", "com.miui.securitycenter"]
+                   "com.android.fileexplorer", "com.miui.securitycenter",
+                   "com.tencent.mm", "com.tencent.mobileqq"]
         scope = "\n".join(targets) + "\n"
         zout.writestr("META-INF/xposed/java_init.list", "dev.hyperglass.GlassModule\n")
         zout.writestr("META-INF/xposed/module.prop", "minApiVersion=102\ntargetApiVersion=102\nexceptionMode=protective\nstaticScope=true\n")

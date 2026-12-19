@@ -19,7 +19,7 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 - 边缘带轻微 RGB 色散，顶部高光、底部内阴影和渐变描边一起形成玻璃厚度感；
 - 原有图标、文字、选中胶囊、角标和点击事件全部保留。
 
-项目最初是一个“让它比毛玻璃更透明”的迭代：从 18dp 模糊 + 轻微折射，升级为 **4dp 模糊 + 26dp 边缘折射 + 1.05x 透镜放大 + 色散**。v1.2.1 是当前发布的版本。
+项目最初是一个“让它比毛玻璃更透明”的迭代：从 18dp 模糊 + 轻微折射，升级为 **4dp 模糊 + 26dp 边缘折射 + 1.05x 透镜放大 + 色散**。v1.3.0 是当前发布的版本。微信 / QQ 的底栏实现合并自 MIT 许可的 WeChat-LiquidGlass。
 
 ![True glass optics](docs/glass-optics.png)
 
@@ -36,6 +36,10 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 | 通讯录与拨号 | `com.android.contacts` | 通话 / 联系人 / 营业厅（新建联系人 FAB 保持不变） |
 | 文件管理 | `com.android.fileexplorer` | 最近 / 浏览底栏；右侧圆形“搜索”按钮也套用玻璃 |
 | 应用信息 | `com.miui.securitycenter` 的 `ApplicationsDetailsActivity` | 结束运行 / 卸载 / 清除数据 |
+| 微信 | `com.tencent.mm` | 微信主界面底栏（微信 / 通讯录 / 发现 / 我） |
+| QQ | `com.tencent.mobileqq` | QQ 主界面底栏 |
+
+> 微信 / QQ 的玻璃底栏直接合并了 MIT 许可的 [WeChat-LiquidGlass](https://github.com/liuran001/WeChat-LiquidGlass)（`io.github.liuran001.mmliquidglass`）原始实现，保留其原有交互与动效。它已内置在本模块中，**不需要**再安装单独的“底栏液态玻璃”模块；如果同时启用两个模块，微信 / QQ 会被重复处理，请只保留 HyperGlass。
 
 ### 相册目前不支持
 
@@ -55,6 +59,7 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 - **原生交互**：直接替换底栏 View 的背景，不重排 Tab、不截获触摸；选中态、角标、水波纹仍由应用自己绘制。
 - **只处理真正胶囊**：自动识别底栏容器并按面积选择最内层胶囊；不会把整行外层容器也涂上玻璃。
 - **文件管理搜索圆钮**：除了“最近 / 浏览”胶囊，文件管理底部右侧的圆形搜索按钮也使用同一套玻璃材质。
+- **微信 / QQ 合并**：完整保留 WeChat-LiquidGlass 的底栏玻璃实现与原有功能，并和 HyperOS 应用共用同一个模块入口。
 - **安全回退**：AGSL / RenderEffect 不可用或渲染异常时自动退化为半透明纯色圆角底，不崩溃宿主应用。
 - **纯本地**：没有联网权限、没有数据收集；全部逻辑在设备上的 LSPosed 进程中运行。
 
@@ -87,10 +92,10 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 
 ### 步骤
 
-1. 从 [Releases](../../releases) 下载 `HyperGlass-1.2.1.apk`。
+1. 从 [Releases](../../releases) 下载 `HyperGlass-1.3.0.apk`。
 2. 安装 APK。若 HyperOS 拦截 adb 普通安装，可使用 Root：
    ```bash
-   adb push HyperGlass-1.2.1.apk /data/local/tmp/hyperglass.apk
+   adb push HyperGlass-1.3.0.apk /data/local/tmp/hyperglass.apk
    adb shell su -c 'pm install -r /data/local/tmp/hyperglass.apk'
    ```
 3. 打开 LSPosed 管理器 → 模块 → **液态底栏 HyperGlass** → 启用模块。
@@ -136,6 +141,8 @@ HYPERGLASS_JDK=/opt/jdk-17 ANDROID_HOME=$HOME/Android/Sdk python build.py
 ├── docs/
 │   ├── preview.png
 │   └── glass-optics.png
+├── vendor/mmliquidglass.dex          # 合并的微信/QQ 上游 DEX（MIT）
+├── THIRD_PARTY_LICENSES/             # 上游 MIT 许可全文
 ├── stubs/io/github/libxposed/api/     # 编译期 API 桩（不进入 APK）
 └── src/dev/hyperglass/
     ├── GlassModule.java               # libxposed 入口与 Hook
@@ -159,7 +166,8 @@ HYPERGLASS_JDK=/opt/jdk-17 ANDROID_HOME=$HOME/Android/Sdk python build.py
 
 ## Credits
 
-- 视觉与实现思路参考：[liuran001 的底栏液态玻璃](https://github.com/Xposed-Modules-Repo/io.github.liuran001.mmliquidglass)（微信 / QQ 底栏液态玻璃模块）。
+- 微信 / QQ 底栏实现：[liuran001/WeChat-LiquidGlass](https://github.com/liuran001/WeChat-LiquidGlass)（MIT License，原始实现以 `vendor/mmliquidglass.dex` 形式合并）。
+- 完整第三方许可文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 感谢 HyperOS / Miuix 提供的底部导航组件与公开机制说明。
 
 ## License
