@@ -24,7 +24,12 @@ public class GlassModule extends LiquidGlassModule {
             "com.mi.health",
             "com.android.contacts",
             "com.android.fileexplorer",
-            "com.miui.securitycenter"
+            "com.miui.securitycenter",
+            "com.ss.android.ugc.aweme",
+            "com.ss.android.yumme.video",
+            "com.eg.android.AlipayGphone",
+            "tv.danmaku.bili",
+            "com.phoenix.read.oversea.gp"
     ));
     private static volatile String sProcessName;
 

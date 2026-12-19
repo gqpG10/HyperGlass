@@ -51,7 +51,7 @@ def main():
     run([AAPT2, "link", "-o", BUILD / "base.apk", "-I", ANDROID_JAR,
          "--manifest", ROOT / "AndroidManifest.xml",
          "--min-sdk-version", "31", "--target-sdk-version", "34",
-         "--version-code", "7", "--version-name", "1.3.0",
+         "--version-code", "8", "--version-name", "1.4.0",
          BUILD / "res.zip"])
     # 5) inject classes.dex
     unsigned = BUILD / "unsigned.apk"
@@ -65,7 +65,10 @@ def main():
                    "com.xiaomi.market", "com.android.calendar",
                    "com.android.deskclock", "com.mi.health", "com.android.contacts",
                    "com.android.fileexplorer", "com.miui.securitycenter",
-                   "com.tencent.mm", "com.tencent.mobileqq"]
+                   "com.tencent.mm", "com.tencent.mobileqq",
+                   "com.ss.android.ugc.aweme", "com.ss.android.yumme.video",
+                   "com.eg.android.AlipayGphone", "tv.danmaku.bili",
+                   "com.phoenix.read.oversea.gp"]
         scope = "\n".join(targets) + "\n"
         zout.writestr("META-INF/xposed/java_init.list", "dev.hyperglass.GlassModule\n")
         zout.writestr("META-INF/xposed/module.prop", "minApiVersion=102\ntargetApiVersion=102\nexceptionMode=protective\nstaticScope=true\n")

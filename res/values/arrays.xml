@@ -13,5 +13,10 @@
         <item>com.miui.securitycenter</item>
         <item>com.tencent.mm</item>
         <item>com.tencent.mobileqq</item>
+        <item>com.ss.android.ugc.aweme</item>
+        <item>com.ss.android.yumme.video</item>
+        <item>com.eg.android.AlipayGphone</item>
+        <item>tv.danmaku.bili</item>
+        <item>com.phoenix.read.oversea.gp</item>
     </string-array>
 </resources>

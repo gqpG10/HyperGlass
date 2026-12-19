@@ -1,8 +1,12 @@
 package dev.hyperglass;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
@@ -11,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -36,6 +41,20 @@ final class BarInstaller {
             "bottom_navigator", "bottom_navigation_container", "tab_container_layout",
             "bottomBar", "split_action_bar", "bottom_bar", "bottom_nav"
     };
+
+    private static final Set<String> TAB_LABELS = new HashSet<String>(java.util.Arrays.asList(
+            "首页", "朋友", "消息", "我", "我的", "关注", "推荐", "发现", "放映厅",
+            "会员购", "动态", "视频", "直播", "社区", "商城", "购物车", "工作台",
+            "通讯录", "文档", "邮件", "频道", "理财", "精选", "同城"
+    ));
+
+    private static final Set<String> THIRD_PARTY = new HashSet<String>(java.util.Arrays.asList(
+            "com.ss.android.ugc.aweme",
+            "com.ss.android.yumme.video",
+            "com.eg.android.AlipayGphone",
+            "tv.danmaku.bili",
+            "com.phoenix.read.oversea.gp"
+    ));
 
     private BarInstaller() {}
 
@@ -89,6 +108,11 @@ final class BarInstaller {
         int rh = decor.getHeight();
         float density = activity.getResources().getDisplayMetrics().density;
         List<View> pills = findPills(decor, rw, rh, density);
+        if (THIRD_PARTY.contains(activity.getPackageName())) {
+            for (View v : findThirdPartyPills(decor, rw, rh, density)) {
+                if (!pills.contains(v)) pills.add(v);
+            }
+        }
         if ("com.android.fileexplorer".equals(activity.getPackageName())) {
             View search = findSearchCircle(decor, rw, rh, density);
             if (search != null && !pills.contains(search)) pills.add(search);
@@ -156,14 +180,215 @@ final class BarInstaller {
 
     private void install(Activity activity, View pill, View backdropView) {
         Drawable original = pill.getBackground();
-        GlassDrawable glass = new GlassDrawable(pill, new Backdrop(backdropView));
+        Boolean darkOverride = THIRD_PARTY.contains(activity.getPackageName()) ? detectBarDark(pill) : null;
+        GlassDrawable glass = new GlassDrawable(pill, new Backdrop(backdropView), darkOverride);
         pill.setBackground(glass);
         pill.invalidate();
         Entry entry = new Entry(activity, pill, backdropView, glass, original);
         entry.attach();
         entries.add(entry);
+        if ("tv.danmaku.bili".equals(activity.getPackageName())) entry.setupBilibili(activity);
+        if (THIRD_PARTY.contains(activity.getPackageName())) entry.setupCompact(activity);
         Log.i(TAG, "installed glass host=" + describe(pill) + " backdrop=" + describe(backdropView)
                 + " hostBounds=" + bounds(pill));
+    }
+
+    private static Boolean detectBarDark(View bar) {
+        try {
+            Drawable bg = bar.getBackground();
+            int bgColor = 0;
+            boolean hasBgColor = false;
+            if (bg instanceof ColorDrawable) {
+                bgColor = ((ColorDrawable) bg).getColor();
+                hasBgColor = Color.alpha(bgColor) > 16;
+            } else if (bg instanceof GradientDrawable) {
+                ColorStateList csl = ((GradientDrawable) bg).getColor();
+                if (csl != null) {
+                    bgColor = csl.getDefaultColor();
+                    hasBgColor = Color.alpha(bgColor) > 16;
+                }
+            }
+            if (hasBgColor) {
+                return luminance(bgColor) < 0.5f;
+            }
+        } catch (Throwable ignored) {}
+        try {
+            List<TextView> labels = new ArrayList<TextView>();
+            collectTabLabels(bar, labels, 0);
+            int light = 0, dark = 0;
+            for (TextView tv : labels) {
+                if (tv.getVisibility() != View.VISIBLE || tv.getText() == null || tv.getText().length() == 0) continue;
+                float lum = luminance(tv.getCurrentTextColor());
+                if (lum > 0.58f) light++;
+                else if (lum < 0.45f) dark++;
+            }
+            if (light + dark > 0) return light > dark;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static float luminance(int color) {
+        float r = Color.red(color) / 255f;
+        float g = Color.green(color) / 255f;
+        float b = Color.blue(color) / 255f;
+        return 0.2126f * r + 0.7152f * g + 0.0722f * b;
+    }
+
+    private static void collectTabLabels(View v, List<TextView> out, int depth) {
+        if (v.getVisibility() != View.VISIBLE || depth > 5 || out.size() >= 16) return;
+        if (v instanceof TextView) {
+            out.add((TextView) v);
+            return;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectTabLabels(g.getChildAt(i), out, depth + 1);
+        }
+    }
+
+    private static List<View> findThirdPartyPills(View decor, int rw, int rh, float density) {
+        List<View> rows = new ArrayList<View>();
+        collectTabRows(decor, rows, rw, rh, density);
+        Set<View> unique = new HashSet<View>();
+        List<View> list = new ArrayList<View>();
+        for (View v : rows) if (unique.add(v)) list.add(v);
+        // prefer the innermost matching row, then climb to a backgrounded bar container
+        Collections.sort(list, new Comparator<View>() {
+            @Override public int compare(View a, View b) {
+                long aa = (long) a.getWidth() * a.getHeight();
+                long bb = (long) b.getWidth() * b.getHeight();
+                return aa < bb ? -1 : (aa > bb ? 1 : 0);
+            }
+        });
+        List<View> bars = new ArrayList<View>();
+        for (View row : list) {
+            boolean contained = false;
+            for (View r : bars) if (isDescendantOf(row, r)) { contained = true; break; }
+            if (contained) continue;
+            View bar = climbBarContainer(row, rw, rh, density);
+            if (bar == null) continue;
+            String bid = idName(bar).toLowerCase();
+            if (bid.contains("logo") || bid.contains("splash")) continue;
+            bars.add(bar);
+        }
+        return bars;
+    }
+
+    private static void collectTabRows(View v, List<View> out, int rw, int rh, float density) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            if (isTabRow(g, rw, rh, density)) out.add(g);
+            for (int i = 0; i < g.getChildCount(); i++) collectTabRows(g.getChildAt(i), out, rw, rh, density);
+        }
+    }
+
+    private static boolean isTabRow(ViewGroup g, int rw, int rh, float density) {
+        int w = g.getWidth(), h = g.getHeight();
+        if (w < rw * 0.55f || h < 34f * density || h > 120f * density) return false;
+        int[] loc = new int[2];
+        g.getLocationOnScreen(loc);
+        int bottom = loc[1] + h;
+        if (bottom < rh - 30f * density || loc[1] < rh * 0.70f) return false;
+        List<View> children = new ArrayList<View>();
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c.getVisibility() == View.VISIBLE && c.getWidth() > 0 && c.getHeight() > 0) children.add(c);
+        }
+        if (children.size() < 2 || children.size() > 7) return false;
+        int minW = Integer.MAX_VALUE, maxW = 0, both = 0, labels = 0;
+        for (View c : children) {
+            if (c.getWidth() < w * 0.08f || c.getHeight() < h * 0.35f) return false;
+            minW = Math.min(minW, c.getWidth());
+            maxW = Math.max(maxW, c.getWidth());
+            if (hasTabImage(c, 0) && hasTabText(c, 0)) both++;
+            if (hasKnownTabLabel(c, 0)) labels++;
+        }
+        if (maxW <= 0 || (maxW - minW) > maxW * 0.35f) return false;
+        int threshold = Math.max(2, (int) Math.ceil(children.size() * 0.6f));
+        // Navigation tabs either carry icon + label, or are text-only with known tab names
+        // (Douyin/Hongguo style). The latter keeps ad/logo/dialog button rows out.
+        return both >= threshold || labels >= threshold;
+    }
+
+    private static boolean hasKnownTabLabel(View v, int depth) {
+        if (depth > 5) return false;
+        if (v instanceof TextView) {
+            CharSequence t = ((TextView) v).getText();
+            if (t != null && TAB_LABELS.contains(t.toString().trim())) return true;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) if (hasKnownTabLabel(g.getChildAt(i), depth + 1)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasTabImage(View v, int depth) {
+        if (depth > 5) return false;
+        if (v instanceof android.widget.ImageView) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) if (hasTabImage(g.getChildAt(i), depth + 1)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasTabText(View v, int depth) {
+        if (depth > 5) return false;
+        if (v instanceof TextView) {
+            CharSequence t = ((TextView) v).getText();
+            return t != null && t.length() > 0;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) if (hasTabText(g.getChildAt(i), depth + 1)) return true;
+        }
+        return false;
+    }
+
+    private static View climbBarContainer(View row, int rw, int rh, float density) {
+        View best = row;
+        View cur = row;
+        for (int i = 0; i < 3; i++) {
+            ViewParent p = cur.getParent();
+            if (!(p instanceof ViewGroup)) break;
+            ViewGroup pg = (ViewGroup) p;
+            int w = pg.getWidth(), h = pg.getHeight();
+            if (w < rw * 0.55f || h < 34f * density || h > 120f * density) break;
+            int[] loc = new int[2];
+            pg.getLocationOnScreen(loc);
+            int bottom = loc[1] + h;
+            if (bottom < rh - 30f * density || loc[1] < rh * 0.70f) break;
+            if (pg.getBackground() != null || isKnownBarClass(pg)) best = pg;
+            cur = pg;
+        }
+        return best;
+    }
+
+    private static View findDescendantByContentDescription(View v, String needle, int depth) {
+        if (depth > 5 || v.getVisibility() != View.VISIBLE) return null;
+        CharSequence d = v.getContentDescription();
+        if (d != null && d.toString().contains(needle) && v.isClickable()) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = findDescendantByContentDescription(g.getChildAt(i), needle, depth + 1);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    private static View findBottomNavigationAncestor(View v, int depth) {
+        if (depth > 4) return null;
+        ViewParent p = v.getParent();
+        if (!(p instanceof ViewGroup)) return null;
+        ViewGroup pg = (ViewGroup) p;
+        String id = idName(pg);
+        String cls = pg.getClass().getSimpleName();
+        if (id.contains("bottom_navigation") || cls.contains("TabHost")) return pg;
+        return findBottomNavigationAncestor(pg, depth + 1);
     }
 
     static String describe(View v) {
@@ -517,6 +742,17 @@ final class BarInstaller {
         private ViewTreeObserver vto;
         private boolean listening;
         private boolean staleLatch;
+        private View hiddenView;
+        private int hiddenOriginalVisibility;
+        private View liftedView;
+        private float liftBaseY;
+        private float liftOffset;
+        private float liftBaseScaleX = 1f;
+        private float liftBaseScaleY = 1f;
+        private View compactView;
+        private float compactBaseScaleX = 1f;
+        private float compactBaseScaleY = 1f;
+        private float compactBaseTranslationY;
 
         Entry(Activity a, View host, View backdrop, GlassDrawable glass, Drawable originalBackground) {
             this.decorRef = new WeakReference<View>(a.getWindow().getDecorView());
@@ -524,6 +760,77 @@ final class BarInstaller {
             this.backdrop = backdrop;
             this.glass = glass;
             this.originalBackground = originalBackground;
+        }
+
+        void setupBilibili(Activity a) {
+            try {
+                View publish = findDescendantByContentDescription(host, "发布", 0);
+                if (publish != null && publish != host) {
+                    hiddenView = publish;
+                    hiddenOriginalVisibility = publish.getVisibility();
+                    publish.setVisibility(View.GONE);
+                }
+                View bar = findBottomNavigationAncestor(host, 0);
+                if (bar != null) {
+                    liftedView = bar;
+                    liftBaseY = bar.getTranslationY();
+                    liftOffset = a.getResources().getDisplayMetrics().density * 16f;
+                    liftBaseScaleX = bar.getScaleX();
+                    liftBaseScaleY = bar.getScaleY();
+                    bar.setTranslationY(liftBaseY - liftOffset);
+                    bar.setScaleX(liftBaseScaleX * 0.92f);
+                    bar.setScaleY(liftBaseScaleY * 0.92f);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "bilibili extras failed", t);
+            }
+        }
+
+        void setupCompact(Activity a) {
+            if ("tv.danmaku.bili".equals(a.getPackageName())) return;
+            try {
+                compactView = host;
+                compactBaseScaleX = host.getScaleX();
+                compactBaseScaleY = host.getScaleY();
+                compactBaseTranslationY = host.getTranslationY();
+                host.setScaleX(compactBaseScaleX * 0.92f);
+                host.setScaleY(compactBaseScaleY * 0.92f);
+                host.setTranslationY(compactBaseTranslationY - a.getResources().getDisplayMetrics().density * 12f);
+            } catch (Throwable t) {
+                Log.w(TAG, "compact extras failed", t);
+            }
+        }
+
+        private void keepExtras() {
+            try {
+                if (hiddenView != null && hiddenView.getVisibility() != View.GONE) hiddenView.setVisibility(View.GONE);
+                if (liftedView != null) {
+                    liftedView.setTranslationY(liftBaseY - liftOffset);
+                    liftedView.setScaleX(liftBaseScaleX * 0.92f);
+                    liftedView.setScaleY(liftBaseScaleY * 0.92f);
+                }
+                if (compactView != null) {
+                    compactView.setScaleX(compactBaseScaleX * 0.92f);
+                    compactView.setScaleY(compactBaseScaleY * 0.92f);
+                    compactView.setTranslationY(compactBaseTranslationY - host.getResources().getDisplayMetrics().density * 12f);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        private void restoreExtras() {
+            try {
+                if (hiddenView != null) hiddenView.setVisibility(hiddenOriginalVisibility);
+                if (liftedView != null) {
+                    liftedView.setTranslationY(liftBaseY);
+                    liftedView.setScaleX(liftBaseScaleX);
+                    liftedView.setScaleY(liftBaseScaleY);
+                }
+                if (compactView != null) {
+                    compactView.setScaleX(compactBaseScaleX);
+                    compactView.setScaleY(compactBaseScaleY);
+                    compactView.setTranslationY(compactBaseTranslationY);
+                }
+            } catch (Throwable ignored) {}
         }
 
         void attach() {
@@ -540,6 +847,7 @@ final class BarInstaller {
                 host.setBackground(glass);
                 host.invalidate();
             }
+            keepExtras();
             if (listening) return;
             try {
                 vto = backdrop.getViewTreeObserver();
@@ -571,6 +879,7 @@ final class BarInstaller {
 
         void dispose() {
             stopListening();
+            restoreExtras();
             try {
                 if (host.getBackground() == glass) {
                     host.setBackground(originalBackground);

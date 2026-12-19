@@ -19,7 +19,7 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 - 边缘带轻微 RGB 色散，顶部高光、底部内阴影和渐变描边一起形成玻璃厚度感；
 - 原有图标、文字、选中胶囊、角标和点击事件全部保留。
 
-项目最初是一个“让它比毛玻璃更透明”的迭代：从 18dp 模糊 + 轻微折射，升级为 **4dp 模糊 + 26dp 边缘折射 + 1.05x 透镜放大 + 色散**。v1.3.0 是当前发布的版本。微信 / QQ 的底栏实现合并自 MIT 许可的 WeChat-LiquidGlass。
+项目最初是一个“让它比毛玻璃更透明”的迭代：从 18dp 模糊 + 轻微折射，升级为 **4dp 模糊 + 26dp 边缘折射 + 1.05x 透镜放大 + 色散**。v1.4.0 是当前发布的版本。微信 / QQ 的底栏实现合并自 MIT 许可的 WeChat-LiquidGlass。
 
 ![True glass optics](docs/glass-optics.png)
 
@@ -38,6 +38,13 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 | 应用信息 | `com.miui.securitycenter` 的 `ApplicationsDetailsActivity` | 结束运行 / 卸载 / 清除数据 |
 | 微信 | `com.tencent.mm` | 微信主界面底栏（微信 / 通讯录 / 发现 / 我） |
 | QQ | `com.tencent.mobileqq` | QQ 主界面底栏 |
+| 抖音 | `com.ss.android.ugc.aweme` | 主界面底栏 |
+| 抖音精选 | `com.ss.android.yumme.video` | 主界面底栏 |
+| 支付宝 | `com.eg.android.AlipayGphone` | 主界面底栏 |
+| 哔哩哔哩 | `tv.danmaku.bili` | 首页底栏；中间“发布”按钮隐藏 |
+| 红果短剧 | `com.phoenix.read.oversea.gp` | 首页 / 我的底栏 |
+
+> 上述第三方应用的底栏统一做了“紧凑 + 上移”（0.92× 缩放并上移，保持手势区可点击）；哔哩哔哩额外隐藏中间发布按钮。原 9 个 HyperOS 页面与微信 / QQ 保持原有紧凑悬浮样式，不再额外缩放。
 
 > 微信 / QQ 的玻璃底栏直接合并了 MIT 许可的 [WeChat-LiquidGlass](https://github.com/liuran001/WeChat-LiquidGlass)（`io.github.liuran001.mmliquidglass`）原始实现，保留其原有交互与动效。它已内置在本模块中，**不需要**再安装单独的“底栏液态玻璃”模块；如果同时启用两个模块，微信 / QQ 会被重复处理，请只保留 HyperGlass。
 
@@ -51,6 +58,10 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 
 桌面 `com.miui.home` 在 HyperOS 4 上同样是 **HyperOS 运行时 + Flutter** 应用（`libapp_launcher.so`、`libapp.so`，APK 中没有 `classes.dex`），LSPosed 不会向该进程注入 Java 模块。因此桌面长按图标弹出的“编辑图标 / 应用信息 / 卸载”等菜单，无法由本 LSPosed 模块处理。要覆盖它同样需要无障碍 / 悬浮窗伴随应用等独立方案。
 
+### 企业微信目前不支持
+
+`com.tencent.wework` 的底栏是自定义 `SwitchTab`（6 个 `MainBottomTabView`），背景由应用自己的视图层级绘制，当前替换背景后仍会被其内容层覆盖，无法安全得到可见玻璃；为避免把底栏改坏，暂不纳入作用域。
+
 ## 功能特性
 
 - **真玻璃光学**：4dp 高斯模糊保留背景细节；1.05x 胶囊内放大；圆角边缘 26dp 向内折射；轻微 RGB 色散。
@@ -60,6 +71,7 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 - **只处理真正胶囊**：自动识别底栏容器并按面积选择最内层胶囊；不会把整行外层容器也涂上玻璃。
 - **文件管理搜索圆钮**：除了“最近 / 浏览”胶囊，文件管理底部右侧的圆形搜索按钮也使用同一套玻璃材质。
 - **微信 / QQ 合并**：完整保留 WeChat-LiquidGlass 的底栏玻璃实现与原有功能，并和 HyperOS 应用共用同一个模块入口。
+- **第三方应用**：抖音 / 抖音精选 / 支付宝 / 哔哩哔哩 / 红果短剧的底栏采用与系统页相同的真玻璃渲染，并按全宽底栏场景统一紧凑上移；企业微信暂不支持。
 - **安全回退**：AGSL / RenderEffect 不可用或渲染异常时自动退化为半透明纯色圆角底，不崩溃宿主应用。
 - **纯本地**：没有联网权限、没有数据收集；全部逻辑在设备上的 LSPosed 进程中运行。
 
@@ -92,10 +104,10 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 
 ### 步骤
 
-1. 从 [Releases](../../releases) 下载 `HyperGlass-1.3.0.apk`。
+1. 从 [Releases](../../releases) 下载 `HyperGlass-1.4.0.apk`。
 2. 安装 APK。若 HyperOS 拦截 adb 普通安装，可使用 Root：
    ```bash
-   adb push HyperGlass-1.3.0.apk /data/local/tmp/hyperglass.apk
+   adb push HyperGlass-1.4.0.apk /data/local/tmp/hyperglass.apk
    adb shell su -c 'pm install -r /data/local/tmp/hyperglass.apk'
    ```
 3. 打开 LSPosed 管理器 → 模块 → **液态底栏 HyperGlass** → 启用模块。
@@ -107,7 +119,7 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 - **实测环境**：REDMI Turbo 4 Pro（`25053RT47C`），HyperOS 4.0.4.0.XOLCNXM，Android 17 / API 37，LSPosed 2.2.2 (7954)，Zygisk Next 1.5.2，KernelSU。
 - **模块最低版本**：Android 12 / API 31；完整液态玻璃光学需要 Android 13+。
 - 不同机型、系统版本或应用大版本更新后，底栏类名与层级可能变化，模块会自动跳过来处理的页面并保留原底栏；不会破坏原应用。
-- 目前只对 HyperOS 4 的系统应用做过适配与测试，其他 ROM 请自行验证。
+- HyperOS 4 系统应用与上述第三方应用均在红米 Turbo 4 Pro / HyperOS 4 上实测；其他 ROM、其他应用版本请自行验证。
 
 ## 构建
 

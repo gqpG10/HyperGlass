@@ -99,13 +99,15 @@ final class GlassDrawable extends Drawable {
     private int chainH;
     private int baseColor;
     private boolean night;
+    private final Boolean darkOverride;
     private boolean glBroken;
     private boolean lensBroken;
     private boolean loggedFailure;
 
-    GlassDrawable(View host, Backdrop backdrop) {
+    GlassDrawable(View host, Backdrop backdrop, Boolean darkOverride) {
         this.host = host;
         this.backdrop = backdrop;
+        this.darkOverride = darkOverride;
         this.density = host.getResources().getDisplayMetrics().density;
         this.pad = Math.round(density * 28f);
         this.node.setPosition(0, 0, 1, 1);
@@ -116,7 +118,9 @@ final class GlassDrawable extends Drawable {
 
     private void refreshTheme() {
         Configuration c = host.getResources().getConfiguration();
-        boolean n = (c.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean n = darkOverride != null
+                ? darkOverride
+                : (c.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (n == night && baseColor != 0) {
             return;
         }
@@ -136,7 +140,14 @@ final class GlassDrawable extends Drawable {
             return;
         }
         refreshTheme();
-        float radius = Math.min(Math.min(w, h) * 0.5f, Math.max(4f, h * 0.5f));
+        int rootW = host.getRootView() == null ? 0 : host.getRootView().getWidth();
+        float radius;
+        if (rootW > 0 && w >= rootW * 0.90f) {
+            // Full-width third-party navigation bars: rounded glass panel, not a full capsule.
+            radius = Math.min(density * 24f, h * 0.5f);
+        } else {
+            radius = h * 0.5f;
+        }
         buildClip(b, radius);
         updateGloss(b);
         boolean drew = false;
