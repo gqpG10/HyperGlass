@@ -1,0 +1,15 @@
+# build outputs
+build/
+*.apk
+*.apk.idsig
+*.keystore
+
+# local-only legacy stubs / assets
+/assets/
+/stubs/de/
+
+# local references & screenshots
+/ref/
+/preview-all.png
+/preview-closeup.png
+/HyperGlass-v*.apk
