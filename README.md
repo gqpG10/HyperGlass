@@ -19,7 +19,7 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 - 边缘带轻微 RGB 色散，顶部高光、底部内阴影和渐变描边一起形成玻璃厚度感；
 - 原有图标、文字、选中胶囊、角标和点击事件全部保留。
 
-项目最初是一个“让它比毛玻璃更透明”的迭代：从 18dp 模糊 + 轻微折射，升级为 **4dp 模糊 + 26dp 边缘折射 + 1.05x 透镜放大 + 色散**。v1.1.0 是当前发布的版本。
+项目最初是一个“让它比毛玻璃更透明”的迭代：从 18dp 模糊 + 轻微折射，升级为 **4dp 模糊 + 26dp 边缘折射 + 1.05x 透镜放大 + 色散**。v1.2.1 是当前发布的版本。
 
 ![True glass optics](docs/glass-optics.png)
 
@@ -34,6 +34,7 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 | 时钟 | `com.android.deskclock` | 闹钟 / 世界时钟 / 秒表 / 计时 |
 | 小米运动健康 | `com.mi.health` | 健康 / 运动 / 设备 / 我的 |
 | 通讯录与拨号 | `com.android.contacts` | 通话 / 联系人 / 营业厅（新建联系人 FAB 保持不变） |
+| 文件管理 | `com.android.fileexplorer` | 最近 / 浏览底栏；右侧圆形“搜索”按钮也套用玻璃 |
 | 应用信息 | `com.miui.securitycenter` 的 `ApplicationsDetailsActivity` | 结束运行 / 卸载 / 清除数据 |
 
 ### 相册目前不支持
@@ -42,6 +43,10 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 
 > 若必须处理相册，需要更重的独立方案（常驻无障碍 / 悬浮窗伴随应用，或改 Flutter/Impeller 渲染层），不属于当前模块范围。
 
+### 小米桌面长按菜单目前不支持
+
+桌面 `com.miui.home` 在 HyperOS 4 上同样是 **HyperOS 运行时 + Flutter** 应用（`libapp_launcher.so`、`libapp.so`，APK 中没有 `classes.dex`），LSPosed 不会向该进程注入 Java 模块。因此桌面长按图标弹出的“编辑图标 / 应用信息 / 卸载”等菜单，无法由本 LSPosed 模块处理。要覆盖它同样需要无障碍 / 悬浮窗伴随应用等独立方案。
+
 ## 功能特性
 
 - **真玻璃光学**：4dp 高斯模糊保留背景细节；1.05x 胶囊内放大；圆角边缘 26dp 向内折射；轻微 RGB 色散。
@@ -49,6 +54,7 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 - **明暗自适应**：深色模式为高透明度深色玻璃 + 白色渐变高光边；浅色模式为高透明度白色玻璃 + 深色渐变边。
 - **原生交互**：直接替换底栏 View 的背景，不重排 Tab、不截获触摸；选中态、角标、水波纹仍由应用自己绘制。
 - **只处理真正胶囊**：自动识别底栏容器并按面积选择最内层胶囊；不会把整行外层容器也涂上玻璃。
+- **文件管理搜索圆钮**：除了“最近 / 浏览”胶囊，文件管理底部右侧的圆形搜索按钮也使用同一套玻璃材质。
 - **安全回退**：AGSL / RenderEffect 不可用或渲染异常时自动退化为半透明纯色圆角底，不崩溃宿主应用。
 - **纯本地**：没有联网权限、没有数据收集；全部逻辑在设备上的 LSPosed 进程中运行。
 
@@ -81,10 +87,10 @@ HyperGlass 是一个面向 HyperOS / HyperOS 4 的 LSPosed 模块。它不改变
 
 ### 步骤
 
-1. 从 [Releases](../../releases) 下载 `HyperGlass-v1.1.0.apk`。
+1. 从 [Releases](../../releases) 下载 `HyperGlass-v1.2.1.apk`。
 2. 安装 APK。若 HyperOS 拦截 adb 普通安装，可使用 Root：
    ```bash
-   adb push HyperGlass-v1.1.0.apk /data/local/tmp/hyperglass.apk
+   adb push HyperGlass-v1.2.1.apk /data/local/tmp/hyperglass.apk
    adb shell su -c 'pm install -r /data/local/tmp/hyperglass.apk'
    ```
 3. 打开 LSPosed 管理器 → 模块 → **液态底栏 HyperGlass** → 启用模块。

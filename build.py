@@ -50,7 +50,7 @@ def main():
     run([AAPT2, "link", "-o", BUILD / "base.apk", "-I", ANDROID_JAR,
          "--manifest", ROOT / "AndroidManifest.xml",
          "--min-sdk-version", "31", "--target-sdk-version", "34",
-         "--version-code", "4", "--version-name", "1.1.0",
+         "--version-code", "6", "--version-name", "1.2.1",
          BUILD / "res.zip"])
     # 5) inject classes.dex
     unsigned = BUILD / "unsigned.apk"
@@ -61,7 +61,7 @@ def main():
         targets = ["com.android.thememanager", "com.miui.themestore", "com.miui.notes",
                    "com.xiaomi.market", "com.android.calendar",
                    "com.android.deskclock", "com.mi.health", "com.android.contacts",
-                   "com.miui.securitycenter"]
+                   "com.android.fileexplorer", "com.miui.securitycenter"]
         scope = "\n".join(targets) + "\n"
         zout.writestr("META-INF/xposed/java_init.list", "dev.hyperglass.GlassModule\n")
         zout.writestr("META-INF/xposed/module.prop", "minApiVersion=102\ntargetApiVersion=102\nexceptionMode=protective\nstaticScope=true\n")

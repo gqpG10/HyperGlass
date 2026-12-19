@@ -23,6 +23,7 @@ public class GlassModule extends XposedModule {
             "com.android.deskclock",
             "com.mi.health",
             "com.android.contacts",
+            "com.android.fileexplorer",
             "com.miui.securitycenter"
     ));
     private static volatile String sProcessName;

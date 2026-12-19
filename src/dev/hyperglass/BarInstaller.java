@@ -89,6 +89,10 @@ final class BarInstaller {
         int rh = decor.getHeight();
         float density = activity.getResources().getDisplayMetrics().density;
         List<View> pills = findPills(decor, rw, rh, density);
+        if ("com.android.fileexplorer".equals(activity.getPackageName())) {
+            View search = findSearchCircle(decor, rw, rh, density);
+            if (search != null && !pills.contains(search)) pills.add(search);
+        }
         removeStale(decor, activity);
         // If an inner pill is now known, drop any outer container we may have dressed earlier.
         for (int i = entries.size() - 1; i >= 0; i--) {
@@ -430,6 +434,34 @@ final class BarInstaller {
         anchor.getLocationOnScreen(loc);
         int bottom = loc[1] + anchor.getHeight();
         return bottom >= rh * 0.70f;
+    }
+
+    private static View findSearchCircle(View decor, int rw, int rh, float density) {
+        List<View> found = new ArrayList<View>();
+        collectSearchCandidates(decor, found, rh, density);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    private static void collectSearchCandidates(View v, List<View> out, int rh, float density) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        try {
+            CharSequence cd = v.getContentDescription();
+            if (cd != null && "搜索".equals(cd.toString()) && v.isClickable() && v.getBackground() != null) {
+                int w = v.getWidth(), h = v.getHeight();
+                if (w > 0 && h > 0
+                        && w >= 40f * density && w <= 90f * density
+                        && h >= 40f * density && h <= 90f * density
+                        && Math.abs(w - h) <= Math.round(10f * density)) {
+                    int[] loc = new int[2];
+                    v.getLocationOnScreen(loc);
+                    if (loc[1] > rh * 0.78f) out.add(v);
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectSearchCandidates(g.getChildAt(i), out, rh, density);
+        }
     }
 
     private static View findBackdrop(View pill, View decor, int rw, int rh) {
