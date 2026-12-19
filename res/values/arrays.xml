@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="xposed_scope">
+        <item>com.android.thememanager</item>
+        <item>com.miui.themestore</item>
+        <item>com.miui.notes</item>
+        <item>com.xiaomi.market</item>
+        <item>com.android.calendar</item>
+        <item>com.android.deskclock</item>
+        <item>com.mi.health</item>
+        <item>com.android.contacts</item>
+        <item>com.miui.securitycenter</item>
+    </string-array>
+</resources>

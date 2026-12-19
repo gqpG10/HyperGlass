@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">液态底栏 HyperGlass</string>
+    <string name="xposed_description">为 HyperOS 系统应用底栏加上液态玻璃、模糊与折射效果</string>
+</resources>
